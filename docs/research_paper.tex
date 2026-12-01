@@ -1,0 +1,240 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{../outputs/figures/}{outputs/figures/}}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue,citecolor=NavyBlue]{hyperref}
+
+\definecolor{NavyBlue}{RGB}{30, 58, 138}
+\definecolor{TrumpRed}{RGB}{200, 62, 55}
+\definecolor{BidenBlue}{RGB}{43, 91, 132}
+\definecolor{SlateGray}{RGB}{71, 85, 105}
+\definecolor{LightBg}{RGB}{248, 250, 252}
+
+\makeatletter
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+  {-3.5ex \@plus -1ex \@minus -.2ex}%
+  {1.8ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{NavyBlue}}}
+\makeatother
+
+\pagestyle{plain}
+
+\title{\vspace{-1.2em}\textbf{Analyzing the Escalation of Hostile and Performative Attacks in the 2020 U.S.\ Presidential Race}}
+\author{
+  Nolan Yumiaco \quad\quad Joseph Rene Navarro \\[0.35em]
+  \small POLI 176: Text as Data (Prof.\ Margaret Roberts) \\
+  \small\href{https://github.com/nyum2003/2020-campaign-antagonism}{\texttt{github.com/nyum2003/2020-campaign-antagonism}}
+}
+\date{November 2025 \textbar{} Cleaned Repository Edition}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+\noindent
+During U.S.\ presidential campaigns, candidates frequently criticize and attack opponents in public addresses. This study investigates whether the use of \emph{antagonistic} rhetoric by Donald Trump and Joe Biden escalated over the course of the 2020 election cycle, spanning the early primaries in 2019 through the November 2020 general election and early January 2021. Using the C-SPAN 2020 Presidential Campaign Corpus ($N = 203$ speeches in the cleaned analysis corpus: 97 Trump, 106 Biden), we implement a three-stage computational text analysis pipeline in R: (1) iterative human coding of a 100-speech validation sample reaching Krippendorff's $\alpha = 0.704$ (86\% exact agreement); (2) rubric-guided large language model (LLM) classification using Google's Gemini 2.0 Flash via \texttt{ellmer}; and (3) a supplemental 52-term custom dictionary and ordinary least squares (OLS) trend analysis in \texttt{quanteda}. Both approaches indicate rising antagonism over time, with dictionary-based OLS regressions confirming a statistically significant upward trend in antagonistic keyword density for Donald Trump ($p = 0.0083$, mean $33.04$ terms/speech) alongside a substantially lower, statistically steady baseline for Joe Biden ($p = 0.521$, mean $3.75$ terms/speech). Validation against human labels reveals high LLM recall ($96.3\%$ for Trump; $83.3\%$ for Biden) but lower precision ($59.1\%$ and $40.5\%$), illustrating why LLM classifiers benefit from human reliability benchmarking and classical lexicon robustness checks.
+\end{abstract}
+
+\section{Introduction and Theoretical Motivation}
+In modern American election cycles, candidates routinely frame political competition through sharp personal and partisan attacks before public audiences. Rather than focusing exclusively on policy differences, campaign rhetoric often seeks to undermine an opponent's character, competence, honesty, or democratic legitimacy. In this project, we ask: \textbf{Did the use of antagonistic statements increase or decrease for Donald Trump and Joe Biden as the 2020 election progressed from the beginning of the primaries in 2019 through the November 2020 general election?}
+
+Our conceptual approach draws on classic and contemporary research on political communication and polarization measurement. In \emph{The Electoral Connection}, Mayhew (1974) categorized congressional communication—newsletters, speeches, and public statements—into three conceptual buckets: credit claiming, advertising, and position taking. Assigning documents to these categories relied on explicit operational rules established by the research team, yet real-world texts frequently blurred category boundaries, sparking enduring methodological discussion about conceptualizing latent political behaviors.
+
+Similarly, Poole and Rosenthal's (1997) VoteView project introduced Dynamic Weighted Nominal Three-Step Estimation (DW-NOMINATE) to map congressional roll-call polarization onto a low-dimensional ideological space (Grimmer et al., 2022). While scaling methods clarified broad ideological sorting, they also highlighted how measurement choices—such as chamber, demographics, and operational definitions—shape empirical conclusions (Roberts, 2025). Extending these lessons from legislative voting to campaign speech (cf.\ Mcauliffe \& Blei, 2008; Sparks, 2020), we operationalize speech-level hostility as a binary construct separating \emph{hyper-antagonistic} speeches from \emph{hypo-antagonistic} speeches and evaluate how automated LLM and dictionary measures compare against human judgment.
+
+\section{Data and Operational Codebook}
+\subsection{Corpus Overview}
+Our analysis relies on campaign speech transcripts collected from the C-SPAN Campaign 2020 Video Library covering January 2019 through January 2021. The cleaned analysis datasets contain:
+\begin{itemize}
+  \item \textbf{Donald Trump Corpus (\texttt{trump\_speeches.csv}):} $N = 97$ valid speeches with full \texttt{CleanText} transcripts and dates.
+  \item \textbf{Joe Biden Corpus (\texttt{biden\_speeches.csv}):} $N = 106$ valid speeches with full \texttt{CleanText} transcripts and dates.
+  \item \textbf{Human Validation Sample (\texttt{handcoding\_sample.csv}):} $N = 100$ randomly sampled speeches ($50$ Trump, $50$ Biden) independently labeled by two coders.
+\end{itemize}
+
+\subsection{Conceptualizing Hyper- vs.\ Hypo-Antagonistic Rhetoric}
+Each speech (unit of analysis: the \texttt{CleanText} field) is coded into one of two mutually exclusive categories:
+\begin{itemize}
+  \item \textbf{Hyper-Antagonistic (\texttt{1}):} The speaker uses an excessive volume of emotionally charged, contentious, depreciative, or insulting statements directed at political opponents such that hostility dominates the overall theme of the speech.
+  \item \textbf{Hypo-Antagonistic (\texttt{0}):} The speaker either avoids demeaning diction or uses attacks infrequently without allowing hostility to dominate the speech; instead, the speech emphasizes policy proposals, accomplishments, rally enthusiasm, or unity.
+\end{itemize}
+
+\noindent We define an individual \textbf{antagonistic statement} as a phrase or sentence that: (i) uses emotionally charged, contentious, depreciative, or insulting language directed at a political opponent or opposing party; (ii) mocks or undermines an opponent's character, competence, honesty, or legitimacy; and (iii) promotes hostile discourse rather than civil, policy-based disagreement. An \textbf{antagonistic cluster} is defined as a sustained run-on sequence of five or more consecutive antagonistic statements.
+
+\subsection{Candidate-Specific Thresholds}
+Because Donald Trump and Joe Biden exhibit markedly different baseline speech lengths and rhetorical styles, applying a single raw statement cutoff across both candidates would obscure within-candidate variation over time. We therefore calibrated candidate-specific thresholds in our codebook (Table~\ref{tab:thresholds}):
+\begin{itemize}
+  \item \textbf{Donald Trump:} A speech is classified as hyper-antagonistic if it contains \textbf{more than 50 antagonistic statements} (or more than 7 insult clusters). This threshold was revised upward from an initial baseline of 30—derived from preliminary Lexicoder counts—after close reading revealed that Trump frequently uses negation (e.g., ``not'') in contexts that are not personal attacks.
+  \item \textbf{Joe Biden:} Given Biden's lower overall volume of personal insults, the written codebook set his hyper-antagonistic threshold at \textbf{more than 5--7 antagonistic statements} (revised upward from an initial 3 statements; the final LLM prompt implementation uses $> 8$ statements).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Candidate-Specific Operational Thresholds}
+\label{tab:thresholds}
+\small
+\begin{tabular}{@{}p{2.3cm}p{5.5cm}p{5.8cm}@{}}
+\toprule
+\textbf{Candidate} & \textbf{Hyper-Antagonistic (1)} & \textbf{Hypo-Antagonistic (0)} \\
+\midrule
+Donald Trump & $> 50$ antagonistic statements, or $> 7$ insult clusters dominating the speech theme. & $< 50$ statements, $< 7$ clusters, or speech centered on policy, accomplishments, or crowd hype. \\[0.4em]
+Joe Biden & $> 5$--$7$ antagonistic statements in codebook ($> 8$ in final Gemini prompt). & Below threshold; dominated by policy vision, accomplishments, or positive rally appeals. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Human Coding and Intercoder Reliability}
+To establish a gold-standard validation benchmark, both authors independently coded the 100-speech sample (\texttt{N\_Handcoding} and \texttt{J\_Handcoding}). An initial coding pass yielded a relatively low Krippendorff's $\alpha = 0.57$ because our early definition was overly broad when applied to borderline speeches—for instance, a Biden speech in Manchester, New Hampshire (February 10, 2020) that used urgent, fear-framed warnings about opposing policies rather than sustained personal insults.
+
+After refining the codebook with explicit inclusion/exclusion rules, candidate-specific thresholds, and concrete examples, we re-coded the 100 speeches. Reliability improved substantially to \textbf{Krippendorff's $\alpha = 0.704$} across $100$ valid subjects and $2$ raters, with \textbf{86.0\% exact agreement} for both candidates (Table~\ref{tab:reliability}). Combining ratings via the union rule (\texttt{JN\_antagonistic} $= 1$ if either coder marked $1$) yields $54.0\%$ hyper-antagonistic speeches for Trump ($27/50$) and $36.0\%$ for Biden ($18/50$).
+
+\begin{table}[H]
+\centering
+\caption{Intercoder Reliability and Human Coding Summary ($N = 100$)}
+\label{tab:reliability}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Candidate} & \textbf{$N$} & \textbf{Coder N (Hyper)} & \textbf{Coder J (Hyper)} & \textbf{Union Hyper} & \textbf{Union Share} & \textbf{Exact Agreement} \\
+\midrule
+Donald Trump & 50 & 22 & 25 & 27 & 54.0\% & 86.0\% \\
+Joe Biden    & 50 & 12 & 17 & 18 & 36.0\% & 86.0\% \\
+\midrule
+\textbf{Combined} & \textbf{100} & \textbf{34} & \textbf{42} & \textbf{45} & \textbf{45.0\%} & \textbf{86.0\%} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+{\footnotesize \emph{Note:} Contingency counts across all 100 speeches: $(0,0) = 55$, $(1,1) = 31$, $(0,1) = 11$, $(1,0) = 3$; Krippendorff's $\alpha = 0.704$.}
+\end{table}
+
+\section{LLM Classification and Validation}
+\subsection{Prompting Architecture}
+Using R's \texttt{ellmer} package connected to Google's \texttt{gemini-2.0-flash} model, we passed each speech through a structured political science rubric prompt (Appendix~\ref{app:prompts}). To prevent context confusion on exceptionally long transcripts, Biden speeches were truncated to $15{,}000$ characters (Trump speeches were similarly bounded in development runs). Each prompt instructed the model to output exactly one label (\texttt{hyper} or \texttt{hypo}), leaning \texttt{hypo} when uncertain.
+
+\subsection{Validation Against Human Labels}
+Evaluating Gemini 2.0 Flash on the 50-speech validation subsets reveals an instructive asymmetry (Table~\ref{tab:llm_val} and Figure~\ref{fig:llm_val}): the model achieved very high \textbf{recall} ($0.963$ for Trump; $0.833$ for Biden) but substantially lower \textbf{precision} ($0.591$ for Trump; $0.405$ for Biden), resulting in overall accuracies of $0.620$ (Trump) and $0.500$ (Biden). In both subsets, false positives ($18$ for Trump, $22$ for Biden) outnumbered false negatives ($1$ and $3$, respectively), confirming that the LLM consistently over-predicted hyper-antagonism relative to human coders.
+
+\begin{table}[H]
+\centering
+\caption{Gemini 2.0 Flash Validation Against Human Coding ($N = 50$ per Candidate)}
+\label{tab:llm_val}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Candidate} & \textbf{Accuracy (95\% CI)} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Bal.\ Acc.} & \textbf{Kappa} & \textbf{TN / FP / FN / TP} \\
+\midrule
+Donald Trump & 0.620 (0.472--0.754) & 0.591 & 0.963 & 0.732 & 0.590 & 0.191 & 5 / 18 / 1 / 26 \\
+Joe Biden    & 0.500 (0.355--0.645) & 0.405 & 0.833 & 0.546 & 0.573 & 0.119 & 10 / 22 / 3 / 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{llm_validation_metrics.png}
+  \caption{Validation performance of Gemini 2.0 Flash benchmarked against the double-coded human sample ($N = 50$ speeches per candidate).}
+  \label{fig:llm_val}
+\end{figure}
+
+\subsection{Full-Corpus LLM Trends}
+Applying the Gemini classifier across the full corpora (Figure~\ref{fig:llm_trends}) classifies $87$ of $98$ valid Trump predictions ($88.8\%$; $86/97$ in the dated corpus join) and $82$ of $119$ Biden predictions ($68.9\%$, with $34$ Hypo and $3$ Neutral mapped to $0$; $107$ with valid parsed dates) as hyper-antagonistic. Over time, both candidates show positive linear probability slopes. Notably, Trump's share of hypo-antagonistic speeches falls from roughly $25\%$ during March 2019--March 2020 to below $5\%$ from April 2020 through January 2021, while Biden displays a steadier, modestly rising trajectory.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{llm_antagonism_trends.png}
+  \caption{Time trend of Gemini 2.0 Flash speech classifications ($1 =$ Hyper-Antagonistic, $0 =$ Hypo-Antagonistic) with OLS linear probability trendlines.}
+  \label{fig:llm_trends}
+\end{figure}
+
+\section{Supplemental Dictionary Analysis and OLS Regression}
+Because LLM predictions can vary across runs and over-flag borderline speeches, we conducted a transparent, deterministic robustness check using \texttt{quanteda}. We constructed a custom 52-term antagonistic dictionary (\texttt{antagonistic\_dict}) capturing moral, illegitimacy, extremism, and personal insult terms (e.g., \emph{corrupt, criminal, liar, fraud, rigged, hoax, fake news, socialist, marxist, senile, sleepy, crazy, incompetent, weak, puppet}). For each speech in the cleaned corpora ($N = 97$ Trump; $N = 106$ Biden), we computed raw lexicon hits (\texttt{antagonism\_count}) and word-normalized density:
+\[
+\text{Antagonism Density (\%)} = \frac{\text{Antagonistic Lexicon Hits}}{\text{Total Speech Tokens}} \times 100.
+\]
+We then estimated OLS models regressing both count and density on speech \texttt{Date} (Table~\ref{tab:ols} and Figure~\ref{fig:dict_trends}).
+
+\begin{table}[H]
+\centering
+\caption{Custom \texttt{quanteda} Dictionary Summary and OLS Time-Trend Regressions}
+\label{tab:ols}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Candidate} & \textbf{Speeches ($N$)} & \textbf{Mean Hits} & \textbf{Mean Density} & \textbf{OLS Slope (Density / Day)} & \textbf{$t$-stat} & \textbf{$p$-value} \\
+\midrule
+Donald Trump & 97  & 33.04 & 0.566\% & $+2.22 \times 10^{-4}$ & 2.70 & \textbf{0.0083} \\
+Joe Biden    & 106 & 3.75  & 0.147\% & $+4.38 \times 10^{-5}$ & 0.64 & 0.5212 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+{\footnotesize \emph{Note:} Regressing raw \texttt{antagonism\_count} on \texttt{Date} yields a significant positive slope for Trump ($+0.0143$ terms/day, $p = 0.0145$) and a non-significant slope for Biden ($-0.0009$ terms/day, $p = 0.603$).}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dictionary_antagonism_density.png}
+  \caption{Token-normalized antagonistic keyword density (\%) across the 2019--2021 C-SPAN campaign corpora with OLS trendlines.}
+  \label{fig:dict_trends}
+\end{figure}
+
+The dictionary analysis strongly corroborates the qualitative contrast observed in human coding. On average, Trump's speeches contained nearly nine times as many antagonistic lexicon terms as Biden's ($33.04$ vs.\ $3.75$ hits per speech) and nearly four times the antagonistic word density ($0.566\%$ vs.\ $0.147\%$). Moreover, Trump's antagonistic density increased significantly as the 2020 race intensified ($p = 0.0083$, $R^2 = 0.071$), whereas Biden's density remained low and statistically flat ($p = 0.521$, $R^2 = 0.004$).
+
+\section{Limitations and Methodological Reflections}
+Three practical limitations emerged during this study:
+\begin{enumerate}
+  \item \textbf{LLM Over-Prediction and Tone Ambiguity:} Despite explicit rubric constraints instructing the model to lean \texttt{hypo} when uncertain, Gemini 2.0 Flash frequently classified strong policy criticism or negated statements as hyper-antagonistic, yielding high recall ($0.83$--$0.96$) at the expense of precision ($0.41$--$0.59$).
+  \item \textbf{Run-to-Run Variance and Context Truncation:} LLM outputs can fluctuate across repeated API calls, and truncating exceptionally long transcripts (e.g., $15{,}000$ characters) risks omitting shifts in tone occurring late in a rally speech.
+  \item \textbf{API Rate Limits and Dictionary Nuance:} Gemini API rate limits constrained rapid prompt iteration across 200+ long transcripts. Meanwhile, while our \texttt{quanteda} dictionary is deterministic and fast, bag-of-words matching cannot distinguish target attribution or negation without surrounding syntactic context.
+\end{enumerate}
+
+Taken together, these findings reinforce a central lesson of computational text analysis: large language models are valuable for high-recall screening, but rigorous measurement of subjective political rhetoric requires human intercoder benchmarking and transparent statistical cross-checks.
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{3pt}}
+  \item C-SPAN. (2019--2021). \emph{Campaign 2020 Video Library: Donald Trump and Joe Biden Speech Transcripts}. \url{https://www.c-span.org/}.
+  \item Grimmer, J., Roberts, M.\ E., \& Stewart, B.\ M.\ (2022). \emph{Text as Data: A New Framework for Machine Learning and the Social Sciences}. Princeton University Press.
+  \item Mayhew, D.\ R.\ (1974). \emph{The Electoral Connection}. Yale University Press.
+  \item Mcauliffe, J.\ D., \& Blei, D.\ M.\ (2008). Supervised topic models. \emph{Advances in Neural Information Processing Systems}, 21, 121--128.
+  \item Poole, K.\ T., \& Rosenthal, H.\ (1997). \emph{Congress: A Political-Economic History of Roll Call Voting}. Oxford University Press.
+  \item Roberts, M.\ E.\ (2025). \emph{POLI 176: Text as Data, Lecture 3A (Slide 45)}.
+  \item Sparks, G.\ (2020, October 29). These are the big words associated with Trump and Biden as the 2020 campaign closes. \emph{CNN Politics}.
+\end{list}
+
+\newpage
+\appendix
+\section{Cleaned LLM Prompt Specifications}
+\label{app:prompts}
+
+\noindent\textbf{A.1 Trump Classification Prompt (\texttt{R/02\_llm\_classification.R})}
+\begin{quote}\small\ttfamily
+Pretend you are a political scientist. Read the following rules and thresholds, then read the following campaign speech by Trump. Classify it as HYPER-ANTAGONISTIC (hyper) or HYPO-ANTAGONISTIC (hypo). \\[0.4em]
+Rules: An Antagonistic Statement is a phrase or sentence that utilizes emotionally charged, contentious, depreciative, or insulting language directed at political opposition or the opposing candidate; mocks or undermines an opponent's character, competence, honesty, or legitimacy; and promotes hostile discourse rather than civil policy-based disagreement. \\[0.4em]
+Examples: "Biden is corrupt," "Crooked Joe Biden," "Sleepy Joe is evil." \\[0.4em]
+THRESHOLDS: HYPER iff > 50 antagonistic statements (or volume would reasonably exceed 50). HYPO if < 7 clusters of insults, infrequent/brief insults, < 50 antagonistic statements, or dominated by policy, accomplishments, crowd interaction, or positive rally appeals. \\[0.4em]
+OUTPUT RULE: Output EXACTLY one word (hyper or hypo); when in doubt lean hypo.
+\end{quote}
+
+\noindent\textbf{A.2 Biden Classification Prompt (\texttt{R/02\_llm\_classification.R})}
+\begin{quote}\small\ttfamily
+Pretend you are a political scientist. Read the following rules and thresholds, then read the following campaign speech by Biden. Classify it as HYPER-ANTAGONISTIC (hyper) or HYPO-ANTAGONISTIC (hypo). \\[0.4em]
+Rules: Same operational definition and 52-term indicative lexicon. \\[0.4em]
+Examples: "Trump will ruin the country," "We can't trust Trump!", "Trump is evil," "Can't be pro-American and pro-Trump," "True Danger!" \\[0.4em]
+THRESHOLDS: HYPER iff > 8 antagonistic statements (5--7 in codebook; > 8 in final script). HYPO if < 8 antagonistic statements and dominated by policy, accomplishments, crowd interaction, or positive appeals. \\[0.4em]
+OUTPUT RULE: Output EXACTLY one word (hyper or hypo); when in doubt lean hypo.
+\end{quote}
+
+\end{document}

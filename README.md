@@ -5,7 +5,7 @@
 [![LLM: Gemini 2.0 Flash](https://img.shields.io/badge/LLM-Gemini%202.0%20Flash-4285F4.svg)](https://ai.google.dev/)
 [![Live Dashboard](https://img.shields.io/badge/Live%20Demo-Interactive%20Dashboard-0f172a.svg)](https://nyum2003.github.io/2020-campaign-antagonism/)
 
-**[Explore the Live Interactive Dashboard →](https://nyum2003.github.io/2020-campaign-antagonism/)**
+**[Explore the Live Interactive Dashboard →](https://nyum2003.github.io/2020-campaign-antagonism/)** · **[Read the Full Research Paper (PDF) →](docs/research_paper.pdf)**
 
 A computational political text analysis project (**POLI 176**) examining whether hostile and performative attacks (*hyper-antagonistic* rhetoric) escalated between **Donald Trump** and **Joe Biden** from the 2019 primaries through the 2020 general election and early January 2021.
 
@@ -89,6 +89,8 @@ Building on political communication and polarization measurement frameworks (May
 ├── docs/
 │   ├── index.html                    # Interactive GitHub Pages dashboard
 │   ├── data/dashboard_data.json      # Pre-exported dashboard dataset
+│   ├── research_paper.pdf            # Typeset 8-page LaTeX research paper
+│   ├── research_paper.tex            # LaTeX source for the research paper
 │   └── codebook.md                   # Operational definitions & thresholds
 └── outputs/
     ├── figures/                      # Publication-ready PNG plots
