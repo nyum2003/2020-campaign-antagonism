@@ -1,0 +1,20 @@
+# Local archives & drafts (kept locally, not pushed to GitHub)
+archive/
+
+# R & RStudio artifacts
+.Rhistory
+.RData
+.RDataTmp
+.Ruserdata
+.Rproj.user/
+*.Rcheck/
+
+# Secrets & environment files
+.Renviron
+.env
+*.key
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
