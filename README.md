@@ -89,7 +89,7 @@ Building on political communication and polarization measurement frameworks (May
 ├── docs/
 │   ├── index.html                    # Interactive GitHub Pages dashboard
 │   ├── data/dashboard_data.json      # Pre-exported dashboard dataset
-│   ├── research_paper.pdf            # Typeset 8-page LaTeX research paper
+│   ├── research_paper.pdf            # Typeset LaTeX research paper
 │   ├── research_paper.tex            # LaTeX source for the research paper
 │   └── codebook.md                   # Operational definitions & thresholds
 └── outputs/
