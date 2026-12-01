@@ -3,6 +3,9 @@
 [![Language: R](https://img.shields.io/badge/Language-R%204.5-276DC3.svg)](https://www.r-project.org/)
 [![NLP: quanteda](https://img.shields.io/badge/NLP-quanteda-blueviolet.svg)](https://quanteda.io/)
 [![LLM: Gemini 2.0 Flash](https://img.shields.io/badge/LLM-Gemini%202.0%20Flash-4285F4.svg)](https://ai.google.dev/)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Demo-Interactive%20Dashboard-0f172a.svg)](https://nyum2003.github.io/2020-campaign-antagonism/)
+
+**[Explore the Live Interactive Dashboard →](https://nyum2003.github.io/2020-campaign-antagonism/)**
 
 A computational political text analysis project (**POLI 176**) examining whether hostile and performative attacks (*hyper-antagonistic* rhetoric) escalated between **Donald Trump** and **Joe Biden** from the 2019 primaries through the 2020 general election and early January 2021.
 
@@ -77,12 +80,15 @@ Building on political communication and polarization measurement frameworks (May
 │   ├── 01_intercoder_reliability.R   # Krippendorff's alpha & human coding summary
 │   ├── 02_llm_classification.R       # Gemini 2.0 Flash prompt pipeline & validation
 │   ├── 03_dictionary_regression.R    # quanteda 52-term lexicon & OLS regressions
-│   └── 04_visualizations.R           # Generates all PNG figures in outputs/figures/
+│   ├── 04_visualizations.R           # Generates all PNG figures in outputs/figures/
+│   └── 05_export_dashboard_data.R    # Exports JSON bundle for GitHub Pages dashboard
 ├── data/
 │   ├── raw/                          # trump_speeches.csv, biden_speeches.csv
 │   ├── handcoded/                    # handcoding_sample.csv (100 labeled speeches)
 │   └── predictions/                  # Saved Gemini predictions (run without API key)
 ├── docs/
+│   ├── index.html                    # Interactive GitHub Pages dashboard
+│   ├── data/dashboard_data.json      # Pre-exported dashboard dataset
 │   └── codebook.md                   # Operational definitions & thresholds
 └── outputs/
     ├── figures/                      # Publication-ready PNG plots
@@ -98,16 +104,17 @@ Open `2020-campaign-antagonism.Rproj` in RStudio (or run from the repository roo
 ```r
 # Required packages
 install.packages(c(
-  "readr", "dplyr", "stringr", "lubridate",
-  "ggplot2", "irr", "caret", "quanteda", "broom", "ellmer"
+  "readr", "dplyr", "stringr", "lubridate", "ggplot2",
+  "irr", "caret", "quanteda", "broom", "jsonlite", "ellmer"
 ))
 ```
 
-1. **Reproduce reliability, dictionary regressions, and figures (no API key needed):**
+1. **Reproduce reliability, dictionary regressions, figures, and dashboard JSON (no API key needed):**
    ```bash
    Rscript R/01_intercoder_reliability.R
    Rscript R/03_dictionary_regression.R
    Rscript R/04_visualizations.R
+   Rscript R/05_export_dashboard_data.R
    ```
 2. **Optional — Re-run live Gemini 2.0 Flash inference:**
    - Copy `.Renviron.example` to `.Renviron` and set your `GOOGLE_API_KEY`.

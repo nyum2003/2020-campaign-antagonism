@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2020 Presidential Campaign Antagonism Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --trump: #c83e37;
+      --trump-soft: #fef2f2;
+      --biden: #2b5b84;
+      --biden-soft: #eff6ff;
+      --accent: #1e293b;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--biden);
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      max-width: 720px;
+    }
+    .header-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #334155; border-color: #334155; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--subtle);
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 750;
+      margin: 4px 0 2px;
+      letter-spacing: -0.02em;
+    }
+    .kpi-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Filter Bar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .control-group label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--subtle);
+    }
+    select, input[type="search"] {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="search"] { min-width: 250px; }
+    .toolbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .count-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Main Card & Tabs */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn:hover { background: #f1f5f9; color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .chart-hint {
+      font-size: 0.82rem;
+      color: var(--subtle);
+      margin-bottom: 8px;
+    }
+    .plot-box { width: 100%; height: 420px; }
+
+    .validation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .cm-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .cm-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafafa;
+    }
+    .cm-box h4 { margin: 0 0 8px; font-size: 0.88rem; }
+    .cm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+    .cm-table th, .cm-table td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+    }
+    .cm-table th { background: #f1f5f9; font-weight: 600; }
+
+    /* Lower Split: Inspector + List */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-trump { background: var(--trump-soft); color: var(--trump); border: 1px solid #fecaca; }
+    .badge-biden { background: var(--biden-soft); color: var(--biden); border: 1px solid #bfdbfe; }
+    .badge-hyper { background: #fee2e2; color: #991b1b; }
+    .badge-hypo { background: #dcfce7; color: #166534; }
+    .badge-neutral { background: #f1f5f9; color: #334155; }
+
+    .inspector-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .inspector-title {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    .stat-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+    .term-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .term-pill {
+      font-size: 0.78rem;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .excerpt-box {
+      font-size: 0.88rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border-left: 3px solid #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 12px;
+    }
+
+    /* Speech List Table */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .list-header h3 { margin: 0; font-size: 1rem; }
+    .speech-list {
+      max-height: 410px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .speech-row {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .speech-row:last-child { border-bottom: none; }
+    .speech-row:hover { background: #f8fafc; }
+    .speech-row.selected { background: #eff6ff; }
+    .speech-row-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--subtle);
+      margin-bottom: 3px;
+    }
+    .speech-row-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--subtle);
+    }
+
+    @media (max-width: 900px) {
+      .validation-grid, .lower-grid { grid-template-columns: 1fr; }
+      .plot-box { height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="eyebrow">POLI 176 · Computational Political Text Analysis</div>
+        <h1>Escalation of Antagonistic Rhetoric in the 2020 Presidential Race</h1>
+        <p class="subtitle">
+          Interactive explorer comparing <strong>human hand-coding</strong> (Krippendorff’s α = 0.704),
+          <strong>Gemini 2.0 Flash</strong> classification, and a <strong>52-term quanteda lexicon</strong> across 203 C-SPAN speeches (2019–2021).
+        </p>
+      </div>
+      <div class="header-links">
+        <a class="btn" href="https://github.com/nyum2003/2020-campaign-antagonism/blob/main/docs/codebook.md" target="_blank" rel="noopener">Codebook</a>
+        <a class="btn btn-primary" href="https://github.com/nyum2003/2020-campaign-antagonism" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section class="toolbar">
+      <div class="control-group">
+        <label for="candidateFilter">Candidate</label>
+        <select id="candidateFilter">
+          <option value="All">All Candidates</option>
+          <option value="Donald Trump">Donald Trump</option>
+          <option value="Joe Biden">Joe Biden</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="labelFilter">Gemini Label</label>
+        <select id="labelFilter">
+          <option value="All">All Classifications</option>
+          <option value="Hyper">Hyper-Antagonistic (1)</option>
+          <option value="Hypo">Hypo / Neutral (0)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="searchInput">Search Title / Summary</label>
+        <input id="searchInput" type="search" placeholder="e.g. Pennsylvania, Rally..." />
+      </div>
+      <div class="toolbar-right">
+        <span class="count-pill" id="countPill">Loading...</span>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="dict" type="button">Dictionary Density Over Time</button>
+        <button class="tab-btn" data-tab="llm" type="button">LLM Classification Over Time</button>
+        <button class="tab-btn" data-tab="validation" type="button">Validation &amp; Top Lexicon Terms</button>
+      </div>
+
+      <div id="tab-dict" class="tab-panel">
+        <div class="chart-hint">Click any speech marker to inspect its text, C-SPAN link, and matched antagonistic keywords below.</div>
+        <div id="dictPlot" class="plot-box"></div>
+      </div>
+
+      <div id="tab-llm" class="tab-panel" style="display:none;">
+        <div class="chart-hint">Gemini 2.0 Flash binary classification (1 = Hyper-Antagonistic, 0 = Hypo-Antagonistic). Click any point to inspect the speech.</div>
+        <div id="llmPlot" class="plot-box"></div>
+      </div>
+
+      <div id="tab-validation" class="tab-panel" style="display:none;">
+        <div class="validation-grid">
+          <div>
+            <div class="chart-hint" style="font-weight:600;color:var(--text);">Gemini 2.0 Flash Validation vs. Human Sample (N = 50 each)</div>
+            <div id="valPlot" style="width:100%;height:290px;"></div>
+            <div class="cm-row" id="cmCards"></div>
+          </div>
+          <div>
+            <div class="chart-hint" style="font-weight:600;color:var(--text);">Top Matched Antagonistic Lexicon Terms</div>
+            <div id="termsPlot" style="width:100%;height:420px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="card" id="inspectorCard">
+        <div class="chart-hint">Speech Inspector</div>
+        <div id="inspectorBody">Select a speech to inspect details.</div>
+      </div>
+
+      <div class="card">
+        <div class="list-header">
+          <h3>Filtered Speeches</h3>
+          <select id="sortSelect" aria-label="Sort speeches">
+            <option value="pct_desc">Highest Antagonism %</option>
+            <option value="date_asc">Chronological (Oldest)</option>
+            <option value="date_desc">Chronological (Newest)</option>
+          </select>
+        </div>
+        <div class="speech-list" id="speechList"></div>
+      </div>
+    </section>
+
+    <footer>
+      Authors: Nolan Yumiaco &amp; Joseph Rene Navarro · Data Source: C-SPAN 2020 Presidential Campaign Corpus
+    </footer>
+  </div>
+
+  <script>
+    let DATA = null;
+    let activeTab = "dict";
+    let selectedSpeechId = null;
+
+    const COLORS = {
+      "Donald Trump": "#c83e37",
+      "Joe Biden": "#2b5b84"
+    };
+
+    function computeOLS(points) {
+      if (points.length < 2) return null;
+      const xs = points.map(p => new Date(p.date).getTime());
+      const ys = points.map(p => p.y);
+      const n = xs.length;
+      const meanX = xs.reduce((a, b) => a + b, 0) / n;
+      const meanY = ys.reduce((a, b) => a + b, 0) / n;
+      let num = 0, den = 0;
+      for (let i = 0; i < n; i++) {
+        num += (xs[i] - meanX) * (ys[i] - meanY);
+        den += (xs[i] - meanX) ** 2;
+      }
+      if (den === 0) return null;
+      const slope = num / den;
+      const intercept = meanY - slope * meanX;
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      return {
+        x: [new Date(minX).toISOString().slice(0, 10), new Date(maxX).toISOString().slice(0, 10)],
+        y: [intercept + slope * minX, intercept + slope * maxX]
+      };
+    }
+
+    function getFilteredSpeeches() {
+      const cand = document.getElementById("candidateFilter").value;
+      const lbl = document.getElementById("labelFilter").value;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      return DATA.speeches.filter(s => {
+        if (cand !== "All" && s.candidate !== cand) return false;
+        if (lbl === "Hyper" && s.llm_binary !== 1) return false;
+        if (lbl === "Hypo" && s.llm_binary !== 0) return false;
+        if (q) {
+          const hay = `${s.title} ${s.summary} ${s.date}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderKPIs() {
+      const t = DATA.summary.trump;
+      const b = DATA.summary.biden;
+      const rel = DATA.reliability;
+      const total = t.n_speeches + b.n_speeches;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Corpus Analyzed</div>
+          <div class="kpi-value">${total} Speeches</div>
+          <div class="kpi-note">${t.n_speeches} Trump · ${b.n_speeches} Biden (C-SPAN 2019–2021)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mean Lexicon Hits / Speech</div>
+          <div class="kpi-value">${t.mean_count} vs. ${b.mean_count}</div>
+          <div class="kpi-note">Trump ${t.mean_pct}% density vs. Biden ${b.mean_pct}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Time Trend (Dictionary OLS)</div>
+          <div class="kpi-value">p = ${t.ols_pct_p}</div>
+          <div class="kpi-note">Significant Trump escalation · Biden p = ${b.ols_pct_p}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Human Reliability</div>
+          <div class="kpi-value">α = ${rel.krippendorff_alpha}</div>
+          <div class="kpi-note">${rel.sample_size} double-coded speeches (${rel.exact_agreement_pct}% agreement)</div>
+        </div>
+      `;
+    }
+
+    function renderDictPlot(speeches) {
+      const traces = [];
+      for (const cand of ["Donald Trump", "Joe Biden"]) {
+        const sub = speeches.filter(s => s.candidate === cand);
+        if (!sub.length) continue;
+
+        traces.push({
+          type: "scatter",
+          mode: "markers",
+          name: cand,
+          x: sub.map(s => s.date),
+          y: sub.map(s => s.antagonism_pct),
+          customdata: sub.map(s => s.id),
+          text: sub.map(s =>
+            `<b>${s.title}</b><br>${s.date} · ${s.candidate}<br>` +
+            `Lexicon hits: ${s.antagonism_count} (${s.antagonism_pct}% of ${s.total_words.toLocaleString()} words)<br>` +
+            `Gemini: ${s.llm_label}`
+          ),
+          hovertemplate: "%{text}<extra></extra>",
+          marker: { color: COLORS[cand], size: 9, opacity: 0.72, line: { width: 1, color: "#fff" } }
+        });
+
+        const ols = computeOLS(sub.map(s => ({ date: s.date, y: s.antagonism_pct })));
+        if (ols) {
+          traces.push({
+            type: "scatter",
+            mode: "lines",
+            name: `${cand} OLS`,
+            x: ols.x,
+            y: ols.y,
+            hoverinfo: "skip",
+            line: { color: COLORS[cand], width: 2.5 }
+          });
+        }
+      }
+
+      Plotly.newPlot("dictPlot", traces, {
+        margin: { t: 24, r: 20, b: 48, l: 58 },
+        hovermode: "closest",
+        legend: { orientation: "h", y: 1.1 },
+        xaxis: { title: "Speech Date", gridcolor: "#f1f5f9" },
+        yaxis: { title: "Antagonistic Keywords (% of Total Words)", gridcolor: "#f1f5f9", rangemode: "tozero" },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)"
+      }, { responsive: true, displaylogo: false });
+
+      document.getElementById("dictPlot").on("plotly_click", ev => {
+        const id = ev.points?.[0]?.customdata;
+        if (id) selectSpeech(id);
+      });
+    }
+
+    function renderLLMPlot(speeches) {
+      const traces = [];
+      for (const [idx, cand] of ["Donald Trump", "Joe Biden"].entries()) {
+        const sub = speeches.filter(s => s.candidate === cand && s.llm_binary !== null);
+        if (!sub.length) continue;
+
+        // Deterministic slight vertical jitter so overlapping 0/1 points stay clickable
+        const jittered = sub.map((s, i) => {
+          const offset = ((i % 7) - 3) * 0.012 + (idx === 0 ? 0.015 : -0.015);
+          return s.llm_binary + offset;
+        });
+
+        traces.push({
+          type: "scatter",
+          mode: "markers",
+          name: cand,
+          x: sub.map(s => s.date),
+          y: jittered,
+          customdata: sub.map(s => s.id),
+          text: sub.map(s =>
+            `<b>${s.title}</b><br>${s.date} · ${s.candidate}<br>` +
+            `Gemini Classification: ${s.llm_label} (${s.llm_binary})<br>` +
+            `Dictionary Density: ${s.antagonism_pct}%`
+          ),
+          hovertemplate: "%{text}<extra></extra>",
+          marker: { color: COLORS[cand], size: 9, opacity: 0.72, line: { width: 1, color: "#fff" } }
+        });
+
+        const ols = computeOLS(sub.map(s => ({ date: s.date, y: s.llm_binary })));
+        if (ols) {
+          traces.push({
+            type: "scatter",
+            mode: "lines",
+            name: `${cand} Trend`,
+            x: ols.x,
+            y: ols.y,
+            hoverinfo: "skip",
+            line: { color: COLORS[cand], width: 2.5 }
+          });
+        }
+      }
+
+      Plotly.newPlot("llmPlot", traces, {
+        margin: { t: 24, r: 20, b: 48, l: 58 },
+        hovermode: "closest",
+        legend: { orientation: "h", y: 1.1 },
+        xaxis: { title: "Speech Date", gridcolor: "#f1f5f9" },
+        yaxis: {
+          title: "Hyper-Antagonistic Probability",
+          tickvals: [0, 0.5, 1],
+          ticktext: ["0 (Hypo)", "0.5", "1 (Hyper)"],
+          range: [-0.12, 1.15],
+          gridcolor: "#f1f5f9"
+        },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)"
+      }, { responsive: true, displaylogo: false });
+
+      document.getElementById("llmPlot").on("plotly_click", ev => {
+        const id = ev.points?.[0]?.customdata;
+        if (id) selectSpeech(id);
+      });
+    }
+
+    function renderValidationTab() {
+      const vt = DATA.validation.trump;
+      const vb = DATA.validation.biden;
+      const metrics = ["Accuracy", "Precision", "Recall", "F1 Score"];
+
+      Plotly.newPlot("valPlot", [
+        {
+          type: "bar",
+          name: "Donald Trump",
+          x: metrics,
+          y: [vt.accuracy, vt.precision, vt.recall, vt.f1],
+          marker: { color: COLORS["Donald Trump"] }
+        },
+        {
+          type: "bar",
+          name: "Joe Biden",
+          x: metrics,
+          y: [vb.accuracy, vb.precision, vb.recall, vb.f1],
+          marker: { color: COLORS["Joe Biden"] }
+        }
+      ], {
+        barmode: "group",
+        margin: { t: 36, r: 12, b: 36, l: 42 },
+        yaxis: { range: [0, 1.05], gridcolor: "#f1f5f9" },
+        legend: { orientation: "h", y: 1.04, yanchor: "bottom" },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)"
+      }, { responsive: true, displaylogo: false });
+
+      document.getElementById("cmCards").innerHTML = [
+        { label: "Trump Confusion Matrix", m: vt.matrix },
+        { label: "Biden Confusion Matrix", m: vb.matrix }
+      ].map(item => `
+        <div class="cm-box">
+          <h4>${item.label}</h4>
+          <table class="cm-table">
+            <tr><th></th><th>Ref: Hypo (0)</th><th>Ref: Hyper (1)</th></tr>
+            <tr><th>Pred: 0</th><td>${item.m.tn}</td><td>${item.m.fn}</td></tr>
+            <tr><th>Pred: 1</th><td>${item.m.fp}</td><td>${item.m.tp}</td></tr>
+          </table>
+        </div>
+      `).join("");
+
+      const topT = DATA.top_terms.trump.slice(0, 12).reverse();
+      const topB = DATA.top_terms.biden.slice(0, 12);
+      const bMap = Object.fromEntries(topB.map(x => [x.term, x.count]));
+
+      Plotly.newPlot("termsPlot", [
+        {
+          type: "bar",
+          orientation: "h",
+          name: "Donald Trump",
+          y: topT.map(x => x.term),
+          x: topT.map(x => x.count),
+          marker: { color: COLORS["Donald Trump"] }
+        },
+        {
+          type: "bar",
+          orientation: "h",
+          name: "Joe Biden",
+          y: topT.map(x => x.term),
+          x: topT.map(x => bMap[x.term] || 0),
+          marker: { color: COLORS["Joe Biden"] }
+        }
+      ], {
+        barmode: "group",
+        margin: { t: 36, r: 16, b: 42, l: 96 },
+        xaxis: { title: "Total Corpus Occurrences", gridcolor: "#f1f5f9" },
+        legend: { orientation: "h", y: 1.03, yanchor: "bottom" },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)"
+      }, { responsive: true, displaylogo: false });
+    }
+
+    function selectSpeech(id) {
+      selectedSpeechId = id;
+      const s = DATA.speeches.find(x => x.id === id);
+      if (!s) return;
+
+      const candClass = s.candidate === "Donald Trump" ? "badge-trump" : "badge-biden";
+      const llmClass = s.llm_label === "Hyper" ? "badge-hyper" : (s.llm_label === "Hypo" ? "badge-hypo" : "badge-neutral");
+
+      const termsHtml = (s.top_terms && s.top_terms.length)
+        ? s.top_terms.map(t => `<span class="term-pill">${t.term} (${t.count})</span>`).join("")
+        : `<span class="kpi-note">No lexicon matches in this speech.</span>`;
+
+      const humanBadge = (typeof s.human_label === "string" && s.human_label.length > 0)
+        ? `<span class="badge badge-neutral">Human Sample: ${s.human_label}</span>`
+        : "";
+
+      document.getElementById("inspectorBody").innerHTML = `
+        <div class="inspector-meta">
+          <span class="badge ${candClass}">${s.candidate}</span>
+          <span class="badge ${llmClass}">Gemini: ${s.llm_label}</span>
+          ${humanBadge}
+          <span class="kpi-note">${s.date}</span>
+        </div>
+        <h3 class="inspector-title">${s.title}</h3>
+        <div class="stat-strip">
+          <span><strong>Words:</strong> ${s.total_words.toLocaleString()}</span>
+          <span><strong>Lexicon Hits:</strong> ${s.antagonism_count}</span>
+          <span><strong>Density:</strong> ${s.antagonism_pct}%</span>
+        </div>
+        <div style="font-size:0.8rem;font-weight:700;color:var(--subtle);text-transform:uppercase;">Matched Antagonistic Terms</div>
+        <div class="term-pills">${termsHtml}</div>
+        ${s.summary ? `<p style="font-size:0.86rem;margin:0 0 10px;"><strong>C-SPAN Summary:</strong> ${s.summary}</p>` : ""}
+        <div class="excerpt-box">${s.excerpt}...</div>
+        ${s.url ? `<a class="btn" href="${s.url}" target="_blank" rel="noopener">Open C-SPAN Transcript ↗</a>` : ""}
+      `;
+
+      document.querySelectorAll(".speech-row").forEach(el => {
+        el.classList.toggle("selected", el.dataset.id === id);
+      });
+    }
+
+    function renderSpeechList(speeches) {
+      const sortMode = document.getElementById("sortSelect").value;
+      const sorted = [...speeches].sort((a, b) => {
+        if (sortMode === "pct_desc") return b.antagonism_pct - a.antagonism_pct;
+        if (sortMode === "date_asc") return a.date.localeCompare(b.date);
+        return b.date.localeCompare(a.date);
+      });
+
+      const listEl = document.getElementById("speechList");
+      if (!sorted.length) {
+        listEl.innerHTML = `<div style="padding:16px;color:var(--subtle);font-size:0.88rem;">No speeches match the current filters.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(s => `
+        <div class="speech-row ${s.id === selectedSpeechId ? "selected" : ""}" data-id="${s.id}">
+          <div class="speech-row-top">
+            <span>${s.candidate} · ${s.date}</span>
+            <span><strong>${s.antagonism_pct}%</strong> (${s.antagonism_count} hits · ${s.llm_label})</span>
+          </div>
+          <div class="speech-row-title">${s.title}</div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll(".speech-row").forEach(el => {
+        el.addEventListener("click", () => selectSpeech(el.dataset.id));
+      });
+
+      if (!sorted.some(s => s.id === selectedSpeechId)) {
+        selectSpeech(sorted[0].id);
+      }
+    }
+
+    function updateDashboard() {
+      const filtered = getFilteredSpeeches();
+      document.getElementById("countPill").textContent = `Showing ${filtered.length} of ${DATA.speeches.length} speeches`;
+      renderSpeechList(filtered);
+
+      if (activeTab === "dict") renderDictPlot(filtered);
+      if (activeTab === "llm") renderLLMPlot(filtered);
+      if (activeTab === "validation") renderValidationTab();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach(p => {
+          p.style.display = p.id === `tab-${activeTab}` ? "block" : "none";
+        });
+        updateDashboard();
+      });
+    });
+
+    ["candidateFilter", "labelFilter", "sortSelect"].forEach(id => {
+      document.getElementById(id).addEventListener("change", updateDashboard);
+    });
+    document.getElementById("searchInput").addEventListener("input", updateDashboard);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("candidateFilter").value = "All";
+      document.getElementById("labelFilter").value = "All";
+      document.getElementById("searchInput").value = "";
+      updateDashboard();
+    });
+
+    fetch("data/dashboard_data.json")
+      .then(r => r.json())
+      .then(json => {
+        DATA = json;
+        renderKPIs();
+        updateDashboard();
+      })
+      .catch(err => {
+        document.getElementById("countPill").textContent = "Failed to load data";
+        console.error(err);
+      });
+  </script>
+</body>
+</html>
